@@ -1,0 +1,35 @@
+@startuml
+!include C4_Container_template.puml
+' Делаем стрелки прямыми (под углом 90 градусов)
+skinparam linetype ortho
+' Направление отрисовки сверху вниз
+top to bottom direction
+
+Person(backOfficeManager, "Менеджер бэк-офиса")
+Person(callCenterManager, "Менеджер кол-центра банка")
+
+System_Boundary(rateSystem, "Система обработки ставок") {
+    Container(rateFrontend, "UI сервиса ставок", "ReactJS / Typescript", "Веб-интерфейс для менеджеров банка")
+    Container(rateBackend, "Сервис ставок", "Java, Spring Boot", "Обрабатывает ставки, формирует файлы ставок")
+    Container(ibankService, "Сервис обработки заявок интернет-банка", "React.js /Java Spring Boot", "")
+
+    ContainerDb(rateDB, "БД ставок", "PostgreSQL", "Хранит данные о ставках")
+
+    System_Boundary(dmz, "DMZ Банка") {
+        Container(sftp_gateway, "SFTP-шлюз", "SFTP Proxy / Agent", "Передаёт файл во внешнюю сеть")
+    }
+}
+System_Ext(partnerCallCenter, "Кол-центр партнёра", "")
+
+Rel_D(callCenterManager, rateFrontend, "Может просматривать информацию по ставкам")
+Rel_D(backOfficeManager, rateFrontend, "Заполняет информацию по ставкам")
+
+Rel_D(rateFrontend, rateBackend, "")
+Rel_D(rateBackend, sftp_gateway, "Отправляет файлы ставок")
+Rel_D(sftp_gateway, partnerCallCenter, "SFTP")
+
+Rel_D(rateBackend, rateDB, "")
+
+Rel_D(ibankService, rateBackend, "Получает инф-ию о ставках для обработки заявок")
+
+@enduml

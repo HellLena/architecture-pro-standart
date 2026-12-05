@@ -1,0 +1,55 @@
+@startuml
+!include C4_Container_template.puml
+' Делаем стрелки прямыми (под углом 90 градусов)
+'skinparam linetype ortho
+' Направление отрисовки сверху вниз
+top to bottom direction
+
+Person(user, "Пользователь")
+Person(callCenterManager, "Менеджер кол-центра")
+Person(backOfficeManager, "Менеджер бэк-офиса")
+
+System_Boundary(appSystem, "Система обработки заявок") {
+    Container(site, "Сайт", "ReactJS / PHP", "Веб-интерфейс для пользователей")
+    Container(internetBank, "Интернет-банк", "ASP.NET MVC 4.5", "ЛК пользователей")
+
+    Container(apiGateway, "API Gateway", "Kong", "Маршрутизация запросов, rate limiting")
+
+    Container(callCenter, "Система кол-центра", "React.js /Java Spring Boot", "Обрабатывает заявки с сайта")
+    Container(abs, "АБС", "Delphi", "Учёт операций по счетам и бухгалтерия")
+    Container(sms, "СМС-шлюз", "", "")
+    Container(ibankService, "Сервис обработки заявок", "Java / Spring Boot", "")
+    Container(ibankFrontend, "UI сервиса обработки заявок", "React.js / Typescript", "")
+
+    ContainerDb(callCenterDB, "БД кол-центра", "PostgreSQL", "Хранит данные кол-центра")
+    ContainerDb(absDB, "БД АБС", "Oracle", "Хранит данные, выполняет процедуры PL/SQL")
+    ContainerDb(ibankDB, "БД заявок на депозит", "PostgreSQL", "Хранит данные о заявках")
+
+    ContainerQueue(kafka, "Брокер сообщений", "Kafka", "Для обмена информацией между сервисами")
+}
+System_Ext(telecom, "Телеком-оператор", "Отправляет смс пользователю")
+
+Rel_D(user, site, "Подаёт заявку")
+Rel_D(user, internetBank, "Подаёт заявку")
+Rel_D(callCenterManager, callCenter, "Обрабатывает заявки с сайта")
+Rel_D(backOfficeManager, abs, "Обрабатывает заявки от кол-центра")
+Rel_D(backOfficeManager, ibankFrontend, "Обрабатывает заявки от интернет-банка")
+
+Rel_D(site, apiGateway, "TLS 1.3 + JWE / AES-256")
+Rel_D(internetBank, apiGateway, "TLS 1.3 + JWE / AES-256")
+Rel_D(ibankService, kafka, "Событие создания заявки с сайта")
+Rel_D(kafka, callCenter, "Событие создания заявки с сайта")
+Rel_D(apiGateway, ibankService, "")
+Rel_D(ibankFrontend, ibankService, "")
+Rel_D(callCenter, abs, "Передаёт заявки на обработку")
+Rel_D(abs, sms, "Отправка смс-сообщений по результатам обработки заявок")
+Rel_D(ibankService, sms, "Запрос кода-подтверждения, отправка смс о результатах заявок")
+
+Rel_D(callCenter, callCenterDB, "")
+Rel_D(abs, absDB, "")
+Rel_D(ibankService, ibankDB, "")
+
+Rel_D(sms, telecom, "Передаёт смс для пользователя")
+Rel_D(telecom, user, "Отправляет смс пользователю")
+
+@enduml
