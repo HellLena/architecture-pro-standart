@@ -1,0 +1,15 @@
+@startuml
+!include C4_Context_template.puml
+Person(user, "Пользователь")
+Person(frontOfficeManager, "Менеджер фронт-офиса")
+Person(backOfficeManager, "Менеджер бэк-офиса")
+
+System(appSystem, "Система обработки заявок", "Регистрирует заявки, позволяет их обрабатывать и информировать пользователя")
+System_Ext(telecom, "Телеком-оператор", "Отправляет смс пользователю")
+
+Rel(user, appSystem, "Подаёт заявку через сайт или интернет-банк")
+Rel(frontOfficeManager, appSystem, "Обрабатывает заявки при обращении клиента в офис")
+Rel(backOfficeManager, appSystem, "Обрабатывает заявки, поданные через интернет-банк")
+Rel(appSystem, telecom, "Передаёт смс для пользователя")
+Rel(telecom, user, "Отправляет смс пользователю")
+@enduml

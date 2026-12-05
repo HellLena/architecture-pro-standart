@@ -1,0 +1,10 @@
+@startuml
+!include C4_Context_template.puml
+Person(backOfficeManager, "Менеджер бэк-офиса")
+
+System(rateSystem, "Система обработки ставок", "Обрабатывает ставки, формирует файлы, отправляет по SFTP")
+System_Ext(callCenter, "Кол-центр партнёра", "")
+
+Rel(backOfficeManager, rateSystem, "Заполняет актуальные ставки в системе")
+Rel(rateSystem, callCenter, "Отправляет файлы по SFTP")
+@enduml

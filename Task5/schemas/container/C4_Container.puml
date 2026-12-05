@@ -1,0 +1,68 @@
+@startuml
+!include C4_Container_template.puml
+' Делаем стрелки прямыми (под углом 90 градусов)
+skinparam linetype ortho
+' Направление отрисовки сверху вниз
+top to bottom direction
+
+Person(user, "Пользователь")
+Person(frontOfficeManager, "Менеджер фронт-офиса")
+Person(backOfficeManager, "Менеджер бэк-офиса")
+
+System_Boundary(appSystem, "Система обработки заявок") {
+    Container(site, "Сайт", "ReactJS / PHP", "Веб-интерфейс для пользователей")
+    Container(internetBank, "Интернет-банк", "ASP.NET MVC 4.5", "ЛК пользователей")
+
+    Container(apiGateway, "API Gateway", "Kong", "Маршрутизация запросов, rate limiting")
+
+    Container(abs, "АБС", "Delphi", "Учёт операций по счетам и бухгалтерия")
+    Container(sms, "СМС-шлюз", "", "")
+    Container(appFrontend, "UI сервиса обработки заявок", "React.js / Typescript", "")
+    Container(appBackend, "Сервис обработки заявок", "Java / Spring Boot", "Получает заявку, отправляет сообщение для обработки в конвейере, получает сообщение о статусе заявки и сохраняет в свою БД, отдаёт пользователю результат, шлёт смс-уведомление")
+    Container(conveyor, "Кредитный конвейер", "Camunda", "Система обработки заявок на кредит")
+    Container(scoring, "Система кредитного скоринга", "Python / Flask", "")
+    Container(offerService, "Сервис кредитных предложений", "Java / Spring Boot", "Раз в сутки ночью запускает задачи для пре-скоринга, сохраняет в свою БД")
+
+    ContainerDb(absDB, "БД АБС", "Oracle", "Хранит данные, выполняет процедуры PL/SQL")
+    ContainerDb(absDBReadonly, "БД АБС", "Oracle", "readonly replica")
+    ContainerDb(appDB, "БД заявок на кредит", "PostgreSQL", "Хранит данные о заявках на кредит")
+    ContainerDb(conveyorDB, "БД кредитного конвейера", "Oracle", "Хранит данные о заявках на кредит")
+    ContainerDb(scoringDB, "БД системы скоринга", "PostgreSQL", "Хранит рейтинг клиента")
+    ContainerDb(offerDB, "БД сервиса пре-скоринга", "PostgreSQL", "Хранит предварительные предложения")
+
+    ContainerQueue(kafka, "Брокер сообщений", "Kafka", "Для обмена информацией между сервисами")
+}
+System_Ext(telecom, "Телеком-оператор", "Отправляет смс пользователю")
+System_Ext(creditSystem, "Бюро кредитных историй", "")
+
+Rel_D(user, site, "Подаёт заявку")
+Rel_D(user, internetBank, "Подаёт заявку")
+Rel_D(frontOfficeManager, appFrontend, "Просмотр/заведение заявок")
+Rel_D(backOfficeManager, conveyor, "Обрабатывает заявки на кредит")
+
+Rel_D(site, apiGateway, "TLS 1.3 + JWE / AES-256")
+Rel_D(internetBank, apiGateway, "TLS 1.3 + JWE / AES-256")
+Rel_D(apiGateway, appBackend, "")
+Rel_D(apiGateway, offerService, "Получение предварительных условий кредита")
+Rel_D(appFrontend, appBackend, "")
+Rel_D(appBackend, kafka, "Событие получения заявки")
+Rel_D(kafka, conveyor, "Событие получения заявки")
+Rel_D(conveyor, scoring, "Запрашивает рейтинг клиентов, выполняет запрос на пре-скоринг")
+Rel_D(conveyor, abs, "Инф-ия о заявках для проведения платежей")
+Rel_D(scoring, creditSystem, "Запрашивает данные кредитной истории для оценки рисков")
+Rel_D(scoring, abs, "Запрашивает данные о клиентах, история оплаты кредитов")
+Rel_D(appBackend, sms, "Запрос кода-подтверждения, отправка смс о результатах заявок")
+
+Rel_D(appBackend, appDB, "")
+Rel_D(abs, absDB, "")
+Rel_D(absDB, absDBReadonly, "Репликация данных")
+Rel_D(conveyor, conveyorDB, "")
+Rel_D(offerService, absDBReadonly, "Сбор данных")
+Rel_D(offerService, scoring, "Сбор данных")
+Rel_D(scoring, scoringDB, "")
+Rel_D(offerService, offerDB, "")
+
+Rel_D(sms, telecom, "Передаёт смс для пользователя")
+Rel_D(telecom, user, "Отправляет смс пользователю")
+
+@enduml
